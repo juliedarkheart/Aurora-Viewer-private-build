@@ -33,8 +33,11 @@ jobs:
 
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
 
-      - name: Type-check candidate and test targets
-        run: cargo check --locked -p aurora-viewer --bin aurora-viewer --tests --features aurora-viewer/dlss
+      - name: Type-check viewer binary
+        run: cargo check --locked -p aurora-viewer --bin aurora-viewer --features aurora-viewer/dlss
+
+      - name: Type-check viewer test targets
+        run: cargo check --locked -p aurora-viewer --tests --features aurora-viewer/dlss
 
       - name: Build release viewer
         env:

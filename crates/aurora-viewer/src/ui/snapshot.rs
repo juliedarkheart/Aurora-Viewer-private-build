@@ -2135,6 +2135,8 @@ mod tests {
             message: None,
             message_seq: 0,
             last_saved: None,
+            sharex_url: None,
+            sharex_failed: false,
             gallery: &[],
             reel: None,
             folder: PathBuf::new(),
