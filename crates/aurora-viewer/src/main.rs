@@ -158,6 +158,8 @@ mod ui_steady;
 mod uninstall;
 mod updater;
 mod url_scheme;
+#[cfg(target_os = "linux")]
+mod vale_bridge;
 mod vehicle_hud;
 mod voice;
 #[cfg(target_os = "linux")]

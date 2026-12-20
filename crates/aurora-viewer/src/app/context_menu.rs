@@ -432,7 +432,8 @@ impl App {
                 }
             }
             Some(Target::Avatar { id, .. }) => {
-                f.avatar_travel = !self.native_anchor.blocks_walk(w.agent.seated, w.agent.ground_sit)
+                f.avatar_travel = !w.rlva.has("showloc")
+                    && !self.native_anchor.blocks_walk(w.agent.seated, w.agent.ground_sit)
                     && crate::autopilot::avatar_position(w, *id).is_some();
                 f.following = w.following_avatar == Some(*id);
                 f.complexity = w
@@ -762,7 +763,9 @@ impl App {
                 CtxAction::SitGround
             }),
             CtxAction::LookAtAvatar(id) => {
-                if let Some(point) = ui::context::avatar_position(&self.world, &id) {
+                if ui::context::can_zoom_to_avatar(&self.world, id)
+                    && let Some(point) = ui::context::avatar_position(&self.world, &id)
+                {
                     let object = self
                         .world
                         .objects
@@ -932,8 +935,9 @@ impl App {
                 let object = id.and_then(|id| self.zoom_focus_object(&id));
                 self.camera.zoom_to(p, object, &mut self.world.agent, &self.settings.camera);
             }
-            CtxAction::GoToAvatar(id) => self.travel_to_avatar(id, false),
-            CtxAction::FollowAvatar(id) => self.travel_to_avatar(id, true),
+            CtxAction::GoToAvatar(id) if !self.world.rlva.has("showloc") => self.travel_to_avatar(id, false),
+            CtxAction::FollowAvatar(id) if !self.world.rlva.has("showloc") => self.travel_to_avatar(id, true),
+            CtxAction::GoToAvatar(_) | CtxAction::FollowAvatar(_) => {}
             CtxAction::StopFollowing => self.stop_autopilot(true),
             CtxAction::AboutLand(point) => {
                 let (gx, gy) = ui::minimap::to_global(&self.world, point);
@@ -1212,19 +1216,27 @@ impl App {
                 // position is a fixed point (handle_zoom_to_object with the
                 // radar entry's position), followed once drawn
                 self.zoom_awaited = None;
-                if let Some(avatar) = self.zoom_focus_object(&id).filter(|o| o.1.avatar) {
-                    self.camera.zoom_avatar(avatar, &mut self.world.agent, &self.settings.camera);
-                } else if let Some(p) = self.unloaded_avatar_point(&id) {
-                    self.camera.zoom_to(p, None, &mut self.world.agent, &self.settings.camera);
-                    self.zoom_awaited = Some((id, p));
+                if ui::context::can_zoom_to_avatar(&self.world, id) {
+                    if let Some(avatar) = self.zoom_focus_object(&id).filter(|o| o.1.avatar) {
+                        self.camera.zoom_avatar(avatar, &mut self.world.agent, &self.settings.camera);
+                    } else if let Some(p) = self.unloaded_avatar_point(&id) {
+                        self.camera.zoom_to(p, None, &mut self.world.agent, &self.settings.camera);
+                        self.zoom_awaited = Some((id, p));
+                    }
                 }
             }
             CtxAction::TeleportToAvatar(id) | CtxAction::ShowOnMap(id) => {
                 let teleport = matches!(act, CtxAction::TeleportToAvatar(_));
+                let allowed = if teleport {
+                    ui::context::can_travel_to_avatar(&self.world, id)
+                } else {
+                    ui::context::can_show_avatar_on_map(&self.world, id)
+                };
                 // where the radar has it: with the bridge's height, for an
-                // avatar whose coarse location has none
+                // avatar whose coarse location has none. Keep upstream's
+                // travel/show-map permission checks before resolving it.
                 let radar = self.radar.get(&id).filter(|e| e.range.is_some()).map(|e| e.position);
-                let located = self.world.locate_avatar_from(id, teleport, radar);
+                let located = allowed && self.world.locate_avatar_from(id, teleport, radar);
                 if located && !teleport {
                     self.show_world_map();
                 } else if teleport && !located {
@@ -1351,6 +1363,10 @@ impl App {
         let Some((id, point)) = self.zoom_awaited else {
             return;
         };
+        if self.world.rlva.has("showloc") {
+            self.zoom_awaited = None;
+            return;
+        }
         let still_there =
             self.camera.focus_object_id().is_none() && self.camera.focus_point().is_some_and(|f| f.distance_squared(point) < 0.01);
         if !still_there {

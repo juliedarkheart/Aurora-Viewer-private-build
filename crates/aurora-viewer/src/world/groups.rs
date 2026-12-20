@@ -1264,6 +1264,10 @@ impl World {
             self.session_echo_alerted(session);
         }
         self.session_push(session, l, true);
+        #[cfg(target_os = "linux")]
+        if im.dialog == dialog::SESSION_SEND && !im.message.is_empty() {
+            self.queue_vale_im(session, im.from_agent_id, &im.from_name, &im.message, "group");
+        }
         true
     }
 }
