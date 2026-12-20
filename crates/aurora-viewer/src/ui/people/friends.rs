@@ -1061,6 +1061,7 @@ mod tests {
             actions: &mut actions,
             embedded_contacts: false,
             contact_sheet_on_click: false,
+            contact_sheet_room: false,
         };
         let friends = lines(&context, "", None);
 

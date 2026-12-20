@@ -1343,7 +1343,16 @@ mod tests {
 
             for compact in [false, true] {
                 let rect = Rect::from_min_size(Pos2::new(20.0, 20.0), Vec2::new(320.0, if compact { COMPACT_H } else { RICH_H }));
-                let end = right_end(rect, names_left(rect, compact), badges(&p, &row).len(), None, compact);
+                let end = right_end(
+                    rect,
+                    names_left(rect, compact),
+                    badges(&p, data.settings, &row).len(),
+                    None,
+                    compact,
+                    0.0,
+                    data.settings.shows(Column::Seen) && !row.location_hidden,
+                    !row.anonymous && row.age != Age::Unknown && data.settings.shows(Column::Age),
+                );
                 let mut st = PeopleUi::default();
                 let mut actions = Vec::new();
                 let mut draw = |ui: &mut egui::Ui| {
@@ -1741,6 +1750,7 @@ mod tests {
             muted: false,
             voice: Some(true),
             same_region: true,
+            location_hidden: false,
             typing: false,
             sitting: false,
             payment: Payment::None,
