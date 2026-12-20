@@ -519,7 +519,7 @@ mod tests {
             binary_bucket: Vec::new(),
             timestamp: 0,
         };
-        assert!(w.on_session_im(&message));
+        assert!(w.on_session_im_unfiltered(&message));
 
         let events = w.take_vale_events();
         assert_eq!(events.len(), 1);
